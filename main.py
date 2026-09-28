@@ -4,7 +4,6 @@ import subprocess
 import tempfile
 import os
 import shutil
-import glob
 import re
 import threading
 import queue
@@ -161,8 +160,37 @@ class RubyIDE:
             | self.ruby_misc
         )
 
-        btn_frame = tk.Frame(root, bg="#252526")
-        btn_frame.pack(fill=tk.X, padx=5, pady=5)
+        self.build_ui()
+
+        self.root.after(
+            50,
+            self.process_output_queue
+        )
+
+        self.root.protocol(
+            "WM_DELETE_WINDOW",
+            self.on_close
+        )
+
+    def find_ruby_path(self):
+        ruby = shutil.which("ruby")
+
+        if ruby:
+            return ruby
+
+        return "ruby"
+
+    def build_ui(self):
+        btn_frame = tk.Frame(
+            self.root,
+            bg="#252526"
+        )
+
+        btn_frame.pack(
+            fill=tk.X,
+            padx=5,
+            pady=5
+        )
 
         self.run_button = tk.Button(
             btn_frame,
@@ -172,7 +200,11 @@ class RubyIDE:
             fg="#4EC9B0",
             relief=tk.FLAT
         )
-        self.run_button.pack(side=tk.LEFT, padx=2)
+
+        self.run_button.pack(
+            side=tk.LEFT,
+            padx=2
+        )
 
         self.stop_button = tk.Button(
             btn_frame,
@@ -182,7 +214,11 @@ class RubyIDE:
             fg="#F44747",
             relief=tk.FLAT
         )
-        self.stop_button.pack(side=tk.LEFT, padx=2)
+
+        self.stop_button.pack(
+            side=tk.LEFT,
+            padx=2
+        )
 
         tk.Button(
             btn_frame,
@@ -191,7 +227,10 @@ class RubyIDE:
             bg="#333333",
             fg="white",
             relief=tk.FLAT
-        ).pack(side=tk.LEFT, padx=2)
+        ).pack(
+            side=tk.LEFT,
+            padx=2
+        )
 
         tk.Button(
             btn_frame,
@@ -200,7 +239,10 @@ class RubyIDE:
             bg="#333333",
             fg="white",
             relief=tk.FLAT
-        ).pack(side=tk.LEFT, padx=2)
+        ).pack(
+            side=tk.LEFT,
+            padx=2
+        )
 
         tk.Button(
             btn_frame,
@@ -209,7 +251,10 @@ class RubyIDE:
             bg="#333333",
             fg="white",
             relief=tk.FLAT
-        ).pack(side=tk.LEFT, padx=2)
+        ).pack(
+            side=tk.LEFT,
+            padx=2
+        )
 
         tk.Button(
             btn_frame,
@@ -218,7 +263,10 @@ class RubyIDE:
             bg="#333333",
             fg="white",
             relief=tk.FLAT
-        ).pack(side=tk.LEFT, padx=2)
+        ).pack(
+            side=tk.LEFT,
+            padx=2
+        )
 
         tk.Button(
             btn_frame,
@@ -227,7 +275,10 @@ class RubyIDE:
             bg="#333333",
             fg="#ce9178",
             relief=tk.FLAT
-        ).pack(side=tk.LEFT, padx=6)
+        ).pack(
+            side=tk.LEFT,
+            padx=6
+        )
 
         tk.Button(
             btn_frame,
@@ -236,7 +287,10 @@ class RubyIDE:
             bg="#333333",
             fg="#ce9178",
             relief=tk.FLAT
-        ).pack(side=tk.LEFT, padx=2)
+        ).pack(
+            side=tk.LEFT,
+            padx=2
+        )
 
         tk.Button(
             btn_frame,
@@ -245,24 +299,32 @@ class RubyIDE:
             bg="#333333",
             fg="#dcdcaa",
             relief=tk.FLAT
-        ).pack(side=tk.LEFT, padx=8)
+        ).pack(
+            side=tk.LEFT,
+            padx=8
+        )
 
         self.status_label = tk.Label(
             btn_frame,
             text=f"Ruby: {self.ruby_path} | Ready",
             bg="#252526",
             fg="#858585",
-            font=("Consolas", 9)
+            font=("TkFixedFont", 9)
         )
-        self.status_label.pack(side=tk.RIGHT, padx=5)
+
+        self.status_label.pack(
+            side=tk.RIGHT,
+            padx=5
+        )
 
         self.pane = tk.PanedWindow(
-            root,
+            self.root,
             orient=tk.VERTICAL,
             bg="#3f3f46",
             sashwidth=6,
             bd=0
         )
+
         self.pane.pack(
             fill=tk.BOTH,
             expand=True,
@@ -271,7 +333,7 @@ class RubyIDE:
         )
 
         self.editor_font = font.Font(
-            family="Consolas",
+            family="TkFixedFont",
             size=12
         )
 
@@ -290,80 +352,7 @@ class RubyIDE:
             minsize=200
         )
 
-        self.editor.tag_configure(
-            "keyword",
-            foreground="#569CD6"
-        )
-
-        self.editor.tag_configure(
-            "oop",
-            foreground="#C586C0"
-        )
-
-        self.editor.tag_configure(
-            "io",
-            foreground="#4EC9B0"
-        )
-
-        self.editor.tag_configure(
-            "enumerable",
-            foreground="#DCDCAA"
-        )
-
-        self.editor.tag_configure(
-            "string_method",
-            foreground="#CE9178"
-        )
-
-        self.editor.tag_configure(
-            "array_method",
-            foreground="#9CDCFE"
-        )
-
-        self.editor.tag_configure(
-            "hash_method",
-            foreground="#4FC1FF"
-        )
-
-        self.editor.tag_configure(
-            "numeric",
-            foreground="#B5CEA8"
-        )
-
-        self.editor.tag_configure(
-            "conversion",
-            foreground="#D7BA7D"
-        )
-
-        self.editor.tag_configure(
-            "proc",
-            foreground="#C586C0"
-        )
-
-        self.editor.tag_configure(
-            "misc",
-            foreground="#4EC9B0"
-        )
-
-        self.editor.tag_configure(
-            "string",
-            foreground="#CE9178"
-        )
-
-        self.editor.tag_configure(
-            "comment",
-            foreground="#6A9955"
-        )
-
-        self.editor.tag_configure(
-            "number",
-            foreground="#B5CEA8"
-        )
-
-        self.editor.tag_configure(
-            "constant",
-            foreground="#4FC1FF"
-        )
+        self.configure_editor_tags()
 
         self.editor.bind(
             "<KeyRelease>",
@@ -401,7 +390,7 @@ class RubyIDE:
         )
 
         self.terminal_font = font.Font(
-            family="Consolas",
+            family="TkFixedFont",
             size=10
         )
 
@@ -456,7 +445,8 @@ class RubyIDE:
             fg="#d4d4d4",
             insertbackground="white",
             relief=tk.FLAT,
-            font=self.terminal_font
+            font=self.terminal_font,
+            state=tk.DISABLED
         )
 
         self.input_entry.grid(
@@ -490,10 +480,10 @@ class RubyIDE:
         self.detached_input_entry = None
 
         self.suggestion_list = tk.Listbox(
-            root,
+            self.root,
             height=8,
             width=25,
-            font=("Consolas", 11),
+            font=("TkFixedFont", 11),
             bg="#252526",
             fg="white",
             selectbackground="#37373d",
@@ -511,45 +501,36 @@ class RubyIDE:
             self.insert_suggestion
         )
 
-        self.root.after(
-            50,
-            self.process_output_queue
-        )
+    def configure_editor_tags(self):
+        tags = {
+            "keyword": "#569CD6",
+            "oop": "#C586C0",
+            "io": "#4EC9B0",
+            "enumerable": "#DCDCAA",
+            "string_method": "#CE9178",
+            "array_method": "#9CDCFE",
+            "hash_method": "#4FC1FF",
+            "numeric": "#B5CEA8",
+            "conversion": "#D7BA7D",
+            "proc": "#C586C0",
+            "misc": "#4EC9B0",
+            "string": "#CE9178",
+            "comment": "#6A9955",
+            "number": "#B5CEA8",
+            "constant": "#4FC1FF"
+        }
 
-        self.root.protocol(
-            "WM_DELETE_WINDOW",
-            self.on_close
-        )
-
-    def find_ruby_path(self):
-        ruby = shutil.which("ruby")
-
-        if ruby:
-            return ruby
-
-        pattern = r"C:\Ruby*\bin\ruby.exe"
-        matches = glob.glob(pattern)
-
-        if matches:
-            return matches[0]
-
-        common_paths = [
-            r"C:\Ruby40-x64\bin\ruby.exe",
-            r"C:\Ruby33-x64\bin\ruby.exe",
-            r"C:\Ruby32-x64\bin\ruby.exe",
-            r"C:\Ruby31-x64\bin\ruby.exe",
-            r"C:\Ruby30-x64\bin\ruby.exe",
-            r"C:\Ruby27-x64\bin\ruby.exe",
-        ]
-
-        for path in common_paths:
-            if os.path.exists(path):
-                return path
-
-        return "ruby"
+        for name, color in tags.items():
+            self.editor.tag_configure(
+                name,
+                foreground=color
+            )
 
     def highlight_syntax(self):
-        code = self.editor.get("1.0", tk.END)
+        code = self.editor.get(
+            "1.0",
+            tk.END
+        )
 
         tags = [
             "keyword",
@@ -577,16 +558,19 @@ class RubyIDE:
             )
 
         self.apply_regex_tag(
+            code,
             r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',
             "string"
         )
 
         self.apply_regex_tag(
+            code,
             r"#.*",
             "comment"
         )
 
         self.apply_regex_tag(
+            code,
             r"\b(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b",
             "number"
         )
@@ -608,24 +592,24 @@ class RubyIDE:
         for words, tag in categories:
             for word in words:
                 pattern = (
-                    r"(?<![\w?])"
+                    r"(?<![\w?!])"
                     + re.escape(word)
-                    + r"(?![\w?])"
+                    + r"(?![\w!?=])"
                 )
 
                 self.apply_regex_tag(
+                    code,
                     pattern,
                     tag
                 )
 
         self.apply_regex_tag(
+            code,
             r"\b[A-Z][A-Za-z0-9_]*\b",
             "constant"
         )
 
-    def apply_regex_tag(self, pattern, tag):
-        code = self.editor.get("1.0", tk.END)
-
+    def apply_regex_tag(self, code, pattern, tag):
         for match in re.finditer(
             pattern,
             code
@@ -671,78 +655,93 @@ class RubyIDE:
                 if s.startswith(word)
             ]
 
-            if matches:
-                bbox = self.editor.bbox("insert")
-
-                if not bbox:
-                    return
-
-                x, y, _, height = bbox
-
-                self.suggestion_list.delete(
-                    0,
-                    tk.END
-                )
-
-                for match in matches:
-                    self.suggestion_list.insert(
-                        tk.END,
-                        match
-                    )
-
-                self.suggestion_list.selection_set(0)
-
-                self.suggestion_list.place(
-                    x=self.editor.winfo_x() + x,
-                    y=self.editor.winfo_y() + y + height
-                )
-
-            else:
+            if not matches:
                 self.suggestion_list.place_forget()
+                return
 
-        except Exception:
+            bbox = self.editor.bbox("insert")
+
+            if not bbox:
+                self.suggestion_list.place_forget()
+                return
+
+            x, y, _, height = bbox
+
+            self.suggestion_list.delete(
+                0,
+                tk.END
+            )
+
+            for match in matches:
+                self.suggestion_list.insert(
+                    tk.END,
+                    match
+                )
+
+            self.suggestion_list.selection_set(0)
+
+            root_x = (
+                self.editor.winfo_rootx()
+                - self.root.winfo_rootx()
+            )
+
+            root_y = (
+                self.editor.winfo_rooty()
+                - self.root.winfo_rooty()
+            )
+
+            self.suggestion_list.place(
+                x=root_x + x,
+                y=root_y + y + height
+            )
+
+        except tk.TclError:
             self.suggestion_list.place_forget()
 
     def handle_editor_arrow(self, event):
-        if self.suggestion_list.winfo_ismapped():
-            try:
-                current_selection = (
-                    self.suggestion_list.curselection()
+        if not self.suggestion_list.winfo_ismapped():
+            return
+
+        try:
+            current_selection = (
+                self.suggestion_list.curselection()
+            )
+
+            index = (
+                current_selection[0]
+                if current_selection
+                else 0
+            )
+
+            if event.keysym == "Down":
+                index = min(
+                    index + 1,
+                    self.suggestion_list.size() - 1
                 )
 
-                index = (
-                    current_selection[0]
-                    if current_selection
-                    else 0
+            elif event.keysym == "Up":
+                index = max(
+                    index - 1,
+                    0
                 )
 
-                if event.keysym == "Down":
-                    index = min(
-                        index + 1,
-                        self.suggestion_list.size() - 1
-                    )
+            self.suggestion_list.selection_clear(
+                0,
+                tk.END
+            )
 
-                elif event.keysym == "Up":
-                    index = max(
-                        index - 1,
-                        0
-                    )
+            self.suggestion_list.selection_set(
+                index
+            )
 
-                self.suggestion_list.selection_clear(
-                    0,
-                    tk.END
-                )
+            self.suggestion_list.see(
+                index
+            )
 
-                self.suggestion_list.selection_set(
-                    index
-                )
+            return "break"
 
-                self.suggestion_list.see(index)
-
-                return "break"
-
-            except Exception:
-                pass
+        except tk.TclError:
+            return
 
     def handle_tab(self, event):
         if self.suggestion_list.winfo_ismapped():
@@ -757,48 +756,66 @@ class RubyIDE:
         return "break"
 
     def insert_suggestion(self, event=None):
-        try:
-            selection = (
-                self.suggestion_list.curselection()
-            )
+        selection = (
+            self.suggestion_list.curselection()
+        )
 
-            if not selection:
-                return
+        if not selection:
+            return "break"
 
-            word = self.suggestion_list.get(
-                selection[0]
-            )
+        word = self.suggestion_list.get(
+            selection[0]
+        )
 
-            current_word = self.editor.get(
-                "insert-1c wordstart",
-                "insert"
-            )
+        current_word = self.editor.get(
+            "insert-1c wordstart",
+            "insert"
+        )
 
-            self.editor.insert(
-                tk.INSERT,
-                word[len(current_word):]
-            )
+        self.editor.insert(
+            tk.INSERT,
+            word[len(current_word):]
+        )
 
-            self.suggestion_list.place_forget()
-            self.editor.focus()
-            self.highlight_syntax()
+        self.suggestion_list.place_forget()
+        self.editor.focus()
+        self.highlight_syntax()
 
-        except Exception:
-            pass
+        return "break"
 
     def change_font(self, delta):
         size = self.editor_font.cget("size")
 
         self.editor_font.configure(
-            size=max(8, size + delta)
+            size=max(
+                8,
+                size + delta
+            )
         )
 
     def change_terminal_font(self, delta):
         size = self.terminal_font.cget("size")
 
         self.terminal_font.configure(
-            size=max(6, size + delta)
+            size=max(
+                6,
+                size + delta
+            )
         )
+
+    def set_input_state(self, state):
+        self.input_entry.config(
+            state=state
+        )
+
+        if (
+            self.detached_input_entry is not None
+            and self.terminal_window is not None
+            and self.terminal_window.winfo_exists()
+        ):
+            self.detached_input_entry.config(
+                state=state
+            )
 
     def append_terminal(self, text):
         self.terminal.config(
@@ -887,26 +904,39 @@ class RubyIDE:
             tk.END
         )
 
-        code = "$stdout.sync = true\n$stderr.sync = true\n" + code
+        code = (
+            "$stdout.sync = true\n"
+            "$stderr.sync = true\n"
+            + code
+        )
 
-        try:
-            if self.temp_path and os.path.exists(self.temp_path):
-                os.remove(self.temp_path)
-        except Exception:
-            pass
+        self.cleanup_temp_file()
 
         try:
             with tempfile.NamedTemporaryFile(
                 mode="w",
                 suffix=".rb",
                 delete=False,
-                encoding="utf-8"
+                encoding="utf-8",
+                newline=""
             ) as f:
                 f.write(code)
                 self.temp_path = f.name
 
             env = os.environ.copy()
-            env["RUBYOPT"] = "-Eutf-8"
+
+            existing_rubyopt = env.get(
+                "RUBYOPT",
+                ""
+            ).strip()
+
+            if existing_rubyopt:
+                env["RUBYOPT"] = (
+                    existing_rubyopt
+                    + " -EUTF-8"
+                )
+            else:
+                env["RUBYOPT"] = "-EUTF-8"
 
             self.ruby_process = subprocess.Popen(
                 [
@@ -920,7 +950,8 @@ class RubyIDE:
                 encoding="utf-8",
                 errors="replace",
                 bufsize=1,
-                env=env
+                env=env,
+                start_new_session=True
             )
 
             self.clear_terminal()
@@ -937,8 +968,8 @@ class RubyIDE:
                 state=tk.DISABLED
             )
 
-            self.input_entry.config(
-                state=tk.NORMAL
+            self.set_input_state(
+                tk.NORMAL
             )
 
             self.input_entry.focus_set()
@@ -961,6 +992,7 @@ class RubyIDE:
             )
 
             self.cleanup_process()
+            self.cleanup_temp_file()
 
         except Exception as e:
             self.append_terminal(
@@ -972,22 +1004,23 @@ class RubyIDE:
             )
 
             self.cleanup_process()
+            self.cleanup_temp_file()
 
     def read_process_output(self):
         process = self.ruby_process
 
-        if process is None:
+        if process is None or process.stdout is None:
             return
 
         try:
             while True:
-                char = process.stdout.read(1)
+                chunk = process.stdout.read(4096)
 
-                if char == "":
+                if chunk == "":
                     break
 
                 self.output_queue.put(
-                    ("output", char)
+                    ("output", chunk)
                 )
 
         except Exception as e:
@@ -1030,16 +1063,13 @@ class RubyIDE:
                         state=tk.NORMAL
                     )
 
+                    self.set_input_state(
+                        tk.DISABLED
+                    )
+
                     self.ruby_process = None
 
-                    if self.temp_path:
-                        try:
-                            if os.path.exists(self.temp_path):
-                                os.remove(self.temp_path)
-                        except Exception:
-                            pass
-
-                        self.temp_path = None
+                    self.cleanup_temp_file()
 
         except queue.Empty:
             pass
@@ -1050,26 +1080,34 @@ class RubyIDE:
         )
 
     def send_input(self, event=None):
+        process = self.ruby_process
+
         if (
-            self.ruby_process is None
-            or self.ruby_process.poll() is not None
+            process is None
+            or process.poll() is not None
+            or process.stdin is None
         ):
             return "break"
 
         entry = self.input_entry
 
-        if event is not None:
-            if event.widget is self.detached_input_entry:
-                entry = self.detached_input_entry
+        if (
+            event is not None
+            and event.widget is self.detached_input_entry
+        ):
+            entry = self.detached_input_entry
+
+        if entry is None:
+            return "break"
 
         text = entry.get()
 
         try:
-            self.ruby_process.stdin.write(
+            process.stdin.write(
                 text + "\n"
             )
 
-            self.ruby_process.stdin.flush()
+            process.stdin.flush()
 
             self.append_terminal(
                 f"> {text}\n"
@@ -1088,17 +1126,19 @@ class RubyIDE:
         return "break"
 
     def stop_ruby(self):
+        process = self.ruby_process
+
         if (
-            self.ruby_process is None
-            or self.ruby_process.poll() is not None
+            process is None
+            or process.poll() is not None
         ):
             return
 
         try:
-            self.ruby_process.terminate()
+            process.terminate()
 
             self.append_terminal(
-                "\n[Process terminated]\n"
+                "\n[Termination requested]\n"
             )
 
         except Exception as e:
@@ -1113,6 +1153,24 @@ class RubyIDE:
             state=tk.NORMAL
         )
 
+        self.set_input_state(
+            tk.DISABLED
+        )
+
+        self.status_label.config(
+            text=f"Ruby: {self.ruby_path} | Ready"
+        )
+
+    def cleanup_temp_file(self):
+        if self.temp_path:
+            try:
+                if os.path.exists(self.temp_path):
+                    os.remove(self.temp_path)
+            except OSError:
+                pass
+
+            self.temp_path = None
+
     def detach_terminal(self):
         if (
             self.terminal_window is not None
@@ -1126,7 +1184,7 @@ class RubyIDE:
             self.pane.forget(
                 self.terminal_frame
             )
-        except Exception:
+        except tk.TclError:
             pass
 
         self.terminal_window = tk.Toplevel(
@@ -1159,7 +1217,7 @@ class RubyIDE:
             text="Ruby Terminal",
             bg="#252526",
             fg="#4EC9B0",
-            font=("Consolas", 10, "bold")
+            font=("TkFixedFont", 10, "bold")
         ).pack(
             side=tk.LEFT,
             padx=10,
@@ -1224,7 +1282,15 @@ class RubyIDE:
             fg="#d4d4d4",
             insertbackground="white",
             relief=tk.FLAT,
-            font=self.terminal_font
+            font=self.terminal_font,
+            state=(
+                tk.NORMAL
+                if (
+                    self.ruby_process is not None
+                    and self.ruby_process.poll() is None
+                )
+                else tk.DISABLED
+            )
         )
 
         self.detached_input_entry.pack(
@@ -1297,15 +1363,20 @@ class RubyIDE:
         path = filedialog.asksaveasfilename(
             defaultextension=".rb",
             filetypes=[
-                ("Ruby files", "*.rb")
+                ("Ruby files", "*.rb"),
+                ("All files", "*.*")
             ]
         )
 
-        if path:
+        if not path:
+            return
+
+        try:
             with open(
                 path,
                 "w",
-                encoding="utf-8"
+                encoding="utf-8",
+                newline=""
             ) as f:
                 f.write(
                     self.editor.get(
@@ -1314,52 +1385,69 @@ class RubyIDE:
                     )
                 )
 
+        except OSError as e:
+            self.append_terminal(
+                f"\n[Save error: {e}]\n"
+            )
+
     def load_file(self):
         path = filedialog.askopenfilename(
             filetypes=[
-                ("Ruby files", "*.rb")
+                ("Ruby files", "*.rb"),
+                ("All files", "*.*")
             ]
         )
 
-        if path:
+        if not path:
+            return
+
+        try:
             with open(
                 path,
                 "r",
                 encoding="utf-8"
             ) as f:
-                self.editor.delete(
-                    "1.0",
-                    tk.END
-                )
+                code = f.read()
 
-                self.editor.insert(
-                    tk.END,
-                    f.read()
-                )
+            self.editor.delete(
+                "1.0",
+                tk.END
+            )
+
+            self.editor.insert(
+                tk.END,
+                code
+            )
 
             self.highlight_syntax()
 
+        except OSError as e:
+            self.append_terminal(
+                f"\n[Load error: {e}]\n"
+            )
+
     def on_close(self):
+        process = self.ruby_process
+
         if (
-            self.ruby_process is not None
-            and self.ruby_process.poll() is None
+            process is not None
+            and process.poll() is None
         ):
             try:
-                self.ruby_process.terminate()
-            except Exception:
+                process.terminate()
+            except OSError:
                 pass
 
-        if self.temp_path:
-            try:
-                if os.path.exists(self.temp_path):
-                    os.remove(self.temp_path)
-            except Exception:
-                pass
+        self.cleanup_temp_file()
 
         self.root.destroy()
 
 
-if __name__ == "__main__":
+def main():
     root = tk.Tk()
-    app = RubyIDE(root)
+    RubyIDE(root)
     root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
