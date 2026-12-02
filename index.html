@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>July Ruby IDE - by ulsidae</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 8px;
+      background: #1a1a1c;
+      color: #d4d4d4;
+      font-family: "Consolas", "Courier New", monospace;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      background: #252526;
+      padding: 6px 8px;
+      border-radius: 4px;
+    }
+    button {
+      background: #333333;
+      color: #ffffff;
+      border: none;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    button:hover:not(:disabled) { background: #444444; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-run { color: #4EC9B0; font-weight: bold; }
+    .btn-stop { color: #F44747; font-weight: bold; }
+    .btn-termfont { color: #ce9178; }
+    .btn-detach { color: #dcdcaa; margin-left: 4px; }
+    .sep { width: 8px; }
+    .status {
+      margin-left: auto;
+      font-size: 12px;
+      color: #9e9e9e;
+      padding-right: 4px;
+    }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      position: relative;
+    }
+
+    .editor-box {
+      flex: 1.4;
+      position: relative;
+      background: #1e1e1e;
+      border: 1px solid #3f3f46;
+      border-radius: 4px;
+      overflow: hidden;
+      min-height: 160px;
+    }
+
+    #highlight-layer, #editor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 12px;
+      font-family: inherit;
+      font-size: var(--editor-font-size, 14px);
+      line-height: 1.5;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 2;
+    }
+
+    #highlight-layer {
+      pointer-events: none;
+      color: #d4d4d4;
+      z-index: 1;
+      display: none;
+    }
+
+    #editor {
+      background: transparent;
+      color: #d4d4d4;
+      caret-color: #ffffff;
+      border: none;
+      outline: none;
+      resize: none;
+      z-index: 2;
+    }
+
+    .editor-box.hl-active #highlight-layer { display: block; }
+    .editor-box.hl-active #editor { color: transparent; }
+
+    /* Syntax */
+    .keyword { color: #569CD6; }
+    .oop, .proc { color: #C586C0; }
+    .io, .misc { color: #4EC9B0; }
+    .enumerable { color: #DCDCAA; }
+    .string_method, .string { color: #CE9178; }
+    .array_method { color: #9CDCFE; }
+    .hash_method, .constant { color: #4FC1FF; }
+    .numeric, .number { color: #B5CEA8; }
+    .conversion { color: #D7BA7D; }
+    .comment { color: #6A9955; }
+
+    #suggestion-box {
+      position: fixed;
+      display: none;
+      background: #252526;
+      border: 1px solid #454545;
+      max-height: 190px;
+      min-width: 170px;
+      overflow-y: auto;
+      z-index: 50;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .suggestion-item {
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      color: #ffffff;
+    }
+    .suggestion-item.active, .suggestion-item:hover {
+      background: #37373d;
+      color: #4EC9B0;
+    }
+
+    .terminal-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #111111;
+      border: 1px solid #3f3f46;
+      border-radius: 4px;
+      min-height: 120px;
+    }
+    .terminal-output {
+      flex: 1;
+      margin: 0;
+      padding: 10px 12px;
+      color: #00ff00;
+      font-family: inherit;
+      font-size: var(--term-font-size, 12px);
+      line-height: 1.45;
+      overflow: auto;
+      white-space: pre;
+    }
+    .terminal-input-row {
+      display: flex;
+      align-items: center;
+      background: #181818;
+      padding: 6px 10px;
+      gap: 6px;
+      border-top: 1px solid #262626;
+    }
+    .prompt { color: #4EC9B0; font-size: var(--term-font-size, 12px); }
+    .terminal-input {
+      flex: 1;
+      background: #181818;
+      color: #858585;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: var(--term-font-size, 12px);
+    }
+
+    .detached-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 40;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .detached-backdrop.open { display: flex; }
+    .detached-window {
+      width: min(850px, 95vw);
+      height: min(500px, 85vh);
+      background: #111111;
+      border: 1px solid #555;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.7);
+    }
+    .detached-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #252526;
+      padding: 6px 12px;
+    }
+    .detached-title { color: #4EC9B0; font-weight: bold; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button id="btn-run" class="btn-run" type="button">▶ Run</button>
+    <button id="btn-stop" class="btn-stop" type="button" disabled>■ Stop</button>
+    <button id="btn-save" type="button">Save</button>
+    <button id="btn-load" type="button">Load</button>
+    <input id="file-input" type="file" accept=".rb,.txt,*" hidden />
+
+    <span class="sep"></span>
+    <button id="btn-font-plus" type="button">Font+</button>
+    <button id="btn-font-minus" type="button">Font-</button>
+
+    <span class="sep"></span>
+    <button id="btn-term-plus" class="btn-termfont" type="button">TermFont+</button>
+    <button id="btn-term-minus" class="btn-termfont" type="button">TermFont-</button>
+
+    <span class="sep"></span>
+    <button id="btn-detach" class="btn-detach" type="button">Detach Terminal</button>
+
+    <span id="status-label" class="status">Ruby: ready</span>
+  </div>
+
+  <div class="workspace">
+    <div id="editor-box" class="editor-box">
+      <div id="highlight-layer"></div>
+      <textarea id="editor" spellcheck="false">puts "Powered by Rust & CRuby. Nevertheless, Ruby runs."</textarea>
+    </div>
+
+    <div id="docked-terminal" class="terminal-panel">
+      <pre id="term-output" class="terminal-output"></pre>
+      <div class="terminal-input-row">
+        <span class="prompt">></span>
+        <input id="term-input" class="terminal-input" type="text" placeholder="stdin via gets opens interactive prompt during execution" disabled />
+      </div>
+    </div>
+  </div>
+
+  <div id="detached-backdrop" class="detached-backdrop">
+    <div class="detached-window">
+      <div class="detached-header">
+        <span class="detached-title">July Ruby IDE - Terminal</span>
+        <button id="btn-attach" type="button">Attach Terminal</button>
+      </div>
+      <div id="detached-slot" style="flex:1; display:flex; flex-direction:column; min-height:0;"></div>
+    </div>
+  </div>
+
+  <div id="suggestion-box"></div>
+
+  <script type="module">
+    const editorBox = document.getElementById("editor-box");
+    const editor = document.getElementById("editor");
+    const highlightLayer = document.getElementById("highlight-layer");
+    const suggestionBox = document.getElementById("suggestion-box");
+    const statusLabel = document.getElementById("status-label");
+    const btnRun = document.getElementById("btn-run");
+    const btnStop = document.getElementById("btn-stop");
+    const btnDetach = document.getElementById("btn-detach");
+    const fileInput = document.getElementById("file-input");
+
+    const dockedTerminal = document.getElementById("docked-terminal");
+    const detachedBackdrop = document.getElementById("detached-backdrop");
+    const detachedSlot = document.getElementById("detached-slot");
+    const termOutput = document.getElementById("term-output");
+
+    let ide = null;
+    let rubyVM = null;
+    let editorFontSize = 14;
+    let terminalFontSize = 12;
+    let terminalDetached = false;
+    let isRunning = false;
+    let wasmLoaded = false;
+
+    let currentMatches = [];
+    let selectedIndex = 0;
+    let stopRequested = false;
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">");
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
+
+    function syncUIState(statusOverride) {
+      document.documentElement.style.setProperty("--editor-font-size", `${editorFontSize}px`);
+      document.documentElement.style.setProperty("--term-font-size", `${terminalFontSize}px`);
+      btnRun.disabled = isRunning;
+      btnStop.disabled = !isRunning;
+      btnDetach.textContent = terminalDetached ? "Attach Terminal" : "Detach Terminal";
+
+      if (statusOverride) {
+        statusLabel.textContent = statusOverride;
+      } else {
+        const stateText = isRunning ? "Running" : "Ready";
+        const vmText = rubyVM ? "ruby.wasm 3.4" : "ruby.wasm (lazy)";
+        const uiText = wasmLoaded ? "Rust UI" : "JS UI";
+        statusLabel.textContent = `Ruby: ${vmText} [${uiText}] | ${stateText}`;
+      }
+    }
+
+    function renderHighlights() {
+      const text = editor.value;
+      const chars = Array.from(text);
+
+      try {
+        let spans = [];
+        if (ide && typeof ide.tokenize_highlights === "function") {
+          spans = ide.tokenize_highlights(text) || [];
+        } else {
+          const rules = [
+            { re: /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, tag: "string" },
+            { re: /#.*/g, tag: "comment" },
+            { re: /\b(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b/g, tag: "number" },
+            { re: /\b(?:def|class|module|if|elsif|else|unless|case|when|then|while|until|for|in|do|end|return|yield|break|next|redo|retry|begin|rescue|ensure|raise|super|self|nil|true|false|and|or|not)\b/g, tag: "keyword" },
+            { re: /\b(?:puts|print|p|gets|chomp|format|sprintf|require|require_relative|load|loop)\b/g, tag: "io" },
+            { re: /\b[A-Z][A-Za-z0-9_]*\b/g, tag: "constant" }
+          ];
+          for (const rule of rules) {
+            for (const m of text.matchAll(rule.re)) {
+              const start = Array.from(text.slice(0, m.index)).length;
+              const end = start + Array.from(m[0]).length;
+              spans.push({ start, end, tag: rule.tag });
+            }
+          }
+        }
+
+        spans.sort((a, b) => (b.end - b.start) - (a.end - a.start) || b.start - a.start);
+        const used = new Array(chars.length).fill(false);
+        const chosen = [];
+
+        for (const sp of spans) {
+          if (sp.start >= sp.end || sp.end > chars.length) continue;
+          let conflict = false;
+          for (let i = sp.start; i < sp.end; i++) {
+            if (used[i]) { conflict = true; break; }
+          }
+          if (conflict) continue;
+          for (let i = sp.start; i < sp.end; i++) used[i] = true;
+          chosen.push(sp);
+        }
+
+        chosen.sort((a, b) => b.start - a.start);
+        const parts = chars.map(escapeHtml);
+        for (const sp of chosen) {
+          const inner = parts.slice(sp.start, sp.end).join("");
+          parts.splice(sp.start, sp.end - sp.start, `<span class="${sp.tag}">${inner}</span>`);
+        }
+
+        highlightLayer.innerHTML = parts.join("");
+        highlightLayer.scrollTop = editor.scrollTop;
+        highlightLayer.scrollLeft = editor.scrollLeft;
+        editorBox.classList.add("hl-active");
+      } catch {
+        editorBox.classList.remove("hl-active");
+      }
+    }
+
+    function getCurrentPrefix() {
+      const pos = editor.selectionStart ?? 0;
+      const before = editor.value.slice(0, pos);
+      const match = before.match(/[A-Za-z0-9_?!]+$/);
+      return match ? match[0] : "";
+    }
+
+    function hideSuggestions() {
+      suggestionBox.style.display = "none";
+      currentMatches = [];
+      selectedIndex = 0;
+    }
+
+    function updateSuggestions() {
+      const prefix = getCurrentPrefix();
+      if (!prefix || !ide || typeof ide.get_suggestions !== "function") {
+        hideSuggestions();
+        return;
+      }
+
+      const matches = ide.get_suggestions(prefix) || [];
+      if (matches.length === 0) {
+        hideSuggestions();
+        return;
+      }
+
+      currentMatches = matches;
+      selectedIndex = 0;
+      renderSuggestionBox();
+    }
+
+    function renderSuggestionBox() {
+      suggestionBox.innerHTML = "";
+      currentMatches.forEach((word, idx) => {
+        const div = document.createElement("div");
+        div.className = "suggestion-item" + (idx === selectedIndex ? " active" : "");
+        div.textContent = word;
+        div.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          selectedIndex = idx;
+          applySuggestion();
+        });
+        suggestionBox.appendChild(div);
+      });
+
+      const rect = editor.getBoundingClientRect();
+      suggestionBox.style.left = `${Math.min(rect.left + 24, window.innerWidth - 200)}px`;
+      suggestionBox.style.top = `${Math.min(rect.top + 40, window.innerHeight - 210)}px`;
+      suggestionBox.style.display = "block";
+    }
+
+    function applySuggestion() {
+      if (!currentMatches.length) return;
+      const chosen = currentMatches[selectedIndex];
+      const pos = editor.selectionStart ?? 0;
+      const before = editor.value.slice(0, pos);
+      const after = editor.value.slice(pos);
+      const match = before.match(/[A-Za-z0-9_?!]+$/);
+      const prefixLen = match ? match[0].length : 0;
+      const newBefore = before.slice(0, before.length - prefixLen) + chosen;
+
+      editor.value = newBefore + after;
+      const newPos = newBefore.length;
+      editor.setSelectionRange(newPos, newPos);
+      hideSuggestions();
+      renderHighlights();
+      editor.focus();
+    }
+
+    function appendTerminal(text) {
+      termOutput.textContent += text;
+      termOutput.scrollTop = termOutput.scrollHeight;
+    }
+
+    function clearTerminal() {
+      termOutput.textContent = "";
+    }
+
+    async function ensureRubyVM() {
+      if (rubyVM) return rubyVM;
+
+      syncUIState("Ruby: Downloading ruby.wasm (~25MB)...");
+      appendTerminal("[Loading CRuby 3.4 WebAssembly runtime from jsDelivr CDN...]\n");
+
+      const [{ DefaultRubyVM }, response] = await Promise.all([
+        import("https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.7.1/dist/browser/+esm"),
+        fetch("https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.7.1/dist/ruby+stdlib.wasm")
+      ]);
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} while fetching ruby+stdlib.wasm`);
+      }
+
+      const module = await WebAssembly.compileStreaming(response);
+      const { vm } = await DefaultRubyVM(module);
+      rubyVM = vm;
+      appendTerminal("[CRuby 3.4 WASM ready]\n");
+      return rubyVM;
+    }
+
+    async function runRuby() {
+      if (isRunning) {
+        appendTerminal("\n[Process is already running]\n");
+        return;
+      }
+
+      isRunning = true;
+      stopRequested = false;
+      if (ide && typeof ide.mark_running === "function") ide.mark_running();
+      syncUIState();
+      clearTerminal();
+      appendTerminal("[Ruby process started]\n");
+
+      try {
+        const vm = await ensureRubyVM();
+        if (stopRequested) throw new Error("Terminated by user");
+
+        const rawCode = editor.value;
+        const codeB64 = utf8ToBase64(rawCode);
+
+        const runnerScript = `
+          require "stringio"
+          require "json"
+          require "base64"
+          require "js"
+
+          __orig_stdout = $stdout
+          __orig_stderr = $stderr
+
+          __out  = StringIO.new
+          __code = Base64.decode64('${codeB64}').force_encoding("UTF-8")
+
+          $stdout = __out
+          $stderr = __out
+
+          __orig_gets = Kernel.instance_method(:gets)
+
+          Kernel.module_eval do
+            define_method(:gets) do |*args|
+              recent = __out.string.lines.last(3).join.strip
+              prompt_msg = recent.empty? ? "Ruby stdin input (Cancel to send EOF / exit):" : recent
+              res = JS.global.call(:prompt, prompt_msg)
+              if res == JS::Null || res.typeof == "object"
+                nil
+              else
+                val = res.to_s + "\n"
+                __out.puts("> #{res.to_s}")
+                val
+              end
+            end
+          end
+
+          __exit_code = 0
+          begin
+            eval(__code, TOPLEVEL_BINDING, "script.rb", 1)
+          rescue SystemExit => e
+            __exit_code = e.status
+          rescue Exception => e
+            __exit_code = 1
+            puts "#{e.class}: #{e.message}"
+            e.backtrace.first(5).each { |line| puts "  from #{line}" }
+          ensure
+            Kernel.module_eval do
+              define_method(:gets, __orig_gets)
+            end
+            $stdout = __orig_stdout
+            $stderr = __orig_stderr
+          end
+
+          JSON.generate({ output: __out.string, exit_code: __exit_code })
+        `;
+
+        const rawResult = vm.eval(runnerScript).toString();
+        const parsed = JSON.parse(rawResult);
+
+        if (parsed.output) {
+          appendTerminal(parsed.output);
+          if (!parsed.output.endsWith("\n")) appendTerminal("\n");
+        }
+        appendTerminal(`\n[Process exited: ${parsed.exit_code}]\n`);
+
+        if (parsed.exit_code === 0) {
+          if (ide && typeof ide.mark_ready === "function") ide.mark_ready();
+        } else {
+          if (ide && typeof ide.mark_error === "function") ide.mark_error();
+        }
+      } catch (err) {
+        appendTerminal(`\n[Error: ${err.message}]\n`);
+        if (ide && typeof ide.mark_error === "function") ide.mark_error();
+      } finally {
+        isRunning = false;
+        syncUIState();
+      }
+    }
+
+    function stopRuby() {
+      if (!isRunning) return;
+      stopRequested = true;
+      appendTerminal("\n[Termination requested]\n");
+    }
+
+    function setDetached(detached) {
+      terminalDetached = detached;
+      if (ide && typeof ide.set_terminal_detached === "function") {
+        ide.set_terminal_detached(detached);
+      }
+      if (detached) {
+        detachedSlot.appendChild(dockedTerminal);
+        detachedBackdrop.classList.add("open");
+      } else {
+        document.querySelector(".workspace").appendChild(dockedTerminal);
+        detachedBackdrop.classList.remove("open");
+      }
+      syncUIState();
+    }
+
+    editor.addEventListener("input", () => {
+      renderHighlights();
+      updateSuggestions();
+    });
+
+    editor.addEventListener("scroll", () => {
+      highlightLayer.scrollTop = editor.scrollTop;
+      highlightLayer.scrollLeft = editor.scrollLeft;
+    });
+
+    editor.addEventListener("keydown", (e) => {
+      if (suggestionBox.style.display === "block") {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          selectedIndex = Math.min(selectedIndex + 1, currentMatches.length - 1);
+          renderSuggestionBox();
+          return;
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          selectedIndex = Math.max(selectedIndex - 1, 0);
+          renderSuggestionBox();
+          return;
+        }
+        if (e.key === "Tab" || e.key === "Enter") {
+          e.preventDefault();
+          applySuggestion();
+          return;
+        }
+        if (e.key === "Escape") {
+          hideSuggestions();
+          return;
+        }
+      }
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const pos = editor.selectionStart ?? 0;
+        editor.value = editor.value.slice(0, pos) + "  " + editor.value.slice(pos);
+        editor.setSelectionRange(pos + 2, pos + 2);
+        renderHighlights();
+      }
+    });
+
+    btnRun.addEventListener("click", runRuby);
+    btnStop.addEventListener("click", stopRuby);
+
+    document.getElementById("btn-save").addEventListener("click", () => {
+      const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "script.rb";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      appendTerminal("[Saved script.rb]\n");
+    });
+
+    document.getElementById("btn-load").addEventListener("click", () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      editor.value = await file.text();
+      renderHighlights();
+      appendTerminal(`[Loaded ${file.name}]\n`);
+      fileInput.value = "";
+    });
+
+    document.getElementById("btn-font-plus").addEventListener("click", () => {
+      editorFontSize = ide?.change_editor_font ? ide.change_editor_font(1) : Math.max(8, editorFontSize + 1);
+      syncUIState();
+    });
+
+    document.getElementById("btn-font-minus").addEventListener("click", () => {
+      editorFontSize = ide?.change_editor_font ? ide.change_editor_font(-1) : Math.max(8, editorFontSize - 1);
+      syncUIState();
+    });
+
+    document.getElementById("btn-term-plus").addEventListener("click", () => {
+      terminalFontSize = ide?.change_terminal_font ? ide.change_terminal_font(1) : Math.max(6, terminalFontSize + 1);
+      syncUIState();
+    });
+
+    document.getElementById("btn-term-minus").addEventListener("click", () => {
+      terminalFontSize = ide?.change_terminal_font ? ide.change_terminal_font(-1) : Math.max(6, terminalFontSize - 1);
+      syncUIState();
+    });
+
+    btnDetach.addEventListener("click", () => {
+      setDetached(!terminalDetached);
+    });
+
+    document.getElementById("btn-attach").addEventListener("click", () => {
+      setDetached(false);
+    });
+
+    renderHighlights();
+    syncUIState();
+
+    try {
+      const mod = await import("./pkg/july_ruby_ide_wasm.js");
+      await mod.default();
+      if (mod.JulyRubyIdeWasm) {
+        ide = new mod.JulyRubyIdeWasm("ruby.wasm");
+      } else if (mod.RubyIdeEngine) {
+        ide = new mod.RubyIdeEngine();
+      }
+      wasmLoaded = Boolean(ide);
+      renderHighlights();
+      syncUIState();
+    } catch (err) {
+      console.warn("Local Rust WASM load warning:", err);
+      syncUIState();
+    }
+  </script>
+</body>
+</html>
