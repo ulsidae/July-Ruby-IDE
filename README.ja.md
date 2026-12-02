@@ -1,3 +1,5 @@
+> TODO: COMPLETE README.md
+
 # 🌙 July Ruby IDE（日本語版）
 
 <img src="https://github.com/ulsidae/July-Ruby-IDE/blob/main/img/img.jpg" height="400"/>
