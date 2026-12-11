@@ -20,7 +20,7 @@
 
 詳しくは、「エンジニアリング上の学びと教育的な活用」のセクションをご覧ください。
 
-🌐 [English Version (英語版)](https://github.com/ulsidae/July-Ruby-IDE/blob/main/README.md) | 🌐 [Version française（フランス語版）](https://github.com/ulsidae/July-Ruby-IDE/blob/main/readme.fr.md)
+🌐 [English Version (英語版)](https://github.com/ulsidae/July-Ruby-IDE/blob/main/README.md) | 🌐 [Version française（フランス語版）](https://github.com/ulsidae/July-Ruby-IDE/blob/main/README.fr.md)
 
 ---
 
