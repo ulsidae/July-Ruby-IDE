@@ -20,7 +20,7 @@ Au-delà du logiciel lui-même, je souhaitais également montrer aux élèves du
 
 Pour en savoir plus, consultez les sections consacrées aux applications pédagogiques et aux compromis de conception.
 
-🌐 [日本語版 (Version japonaise)](https://github.com/ulsidae/July-Ruby-IDE/blob/main/readme.ja.md) | 🌐 [English Version (Version anglaise)](https://github.com/ulsidae/July-Ruby-IDE/blob/main/README.md)
+🌐 [日本語版 (Version japonaise)](https://github.com/ulsidae/July-Ruby-IDE/blob/main/README.ja.md) | 🌐 [English Version (Version anglaise)](https://github.com/ulsidae/July-Ruby-IDE/blob/main/README.md)
 
 ---
 
